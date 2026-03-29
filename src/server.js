@@ -9,6 +9,7 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 const connectDB = require("./config/db");
+const { getRuntimeEnvironment, isProductionRuntime } = require("./config/runtime");
 const errorHandler = require("./middleware/error");
 const { getMongoUri, maskMongoUri } = require("./config/mongo");
 
@@ -20,6 +21,7 @@ const messageRoutes = require("./routes/messages");
 const calendarRoutes = require("./routes/calendar");
 
 const app = express();
+const runtimeEnvironment = getRuntimeEnvironment();
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:3000")
   .split(",")
@@ -42,7 +44,7 @@ app.use(
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-if (process.env.NODE_ENV === "development") {
+if (!isProductionRuntime()) {
   app.use(morgan("dev"));
 }
 
@@ -51,7 +53,7 @@ app.get("/api/health", (_, res) => {
     status: "ok",
     service: "Resvaspot API",
     timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV,
+    environment: runtimeEnvironment,
   });
 });
 
@@ -83,7 +85,7 @@ const startServer = async () => {
       console.log("+------------------------------------------+");
       console.log(`  Listening  : http://localhost:${PORT}`);
       console.log(`  Health     : http://localhost:${PORT}/api/health`);
-      console.log(`  Environment: ${process.env.NODE_ENV}`);
+      console.log(`  Environment: ${runtimeEnvironment}`);
       console.log(`  Database   : ${maskMongoUri(getMongoUri())}\n`);
     });
 

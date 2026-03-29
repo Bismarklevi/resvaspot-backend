@@ -6,10 +6,13 @@
  * ─────────────────────────────────────────────────────────────
  */
 
+const { isProductionRuntime } = require("../config/runtime");
+
 const errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message    = err.message    || "Internal Server Error";
   let errors     = null;
+  const isProduction = isProductionRuntime();
 
   // ── Mongoose: bad ObjectId ─────────────────────────────────
   if (err.name === "CastError" && err.kind === "ObjectId") {
@@ -42,7 +45,7 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // ── Log in development ────────────────────────────────────
-  if (process.env.NODE_ENV === "development") {
+  if (!isProduction) {
     console.error(`\n[ERROR] ${statusCode} — ${message}`);
     if (errors) console.error(JSON.stringify(errors, null, 2));
     console.error(err.stack);
@@ -52,7 +55,7 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message,
     ...(errors && { errors }),
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+    ...(!isProduction && { stack: err.stack }),
   });
 };
 
